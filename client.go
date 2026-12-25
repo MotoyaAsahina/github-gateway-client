@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -167,5 +168,67 @@ func (c *Client) Repo(ctx context.Context, owner, name string) (Repo, error) {
 func (c *Client) Refs(ctx context.Context, owner, name string) ([]Ref, error) {
 	var out []Ref
 	err := c.get(ctx, repoPath(owner, name)+"/refs", &out)
+	return out, err
+}
+
+// Pull は PR。GitHub の REST と同じ名前の項目のうち、中継役が持つものだけ。
+type Pull struct {
+	Number   int        `json:"number"`
+	Title    string     `json:"title"`
+	State    string     `json:"state"` // open | closed
+	Draft    bool       `json:"draft"`
+	HTMLURL  string     `json:"html_url"`
+	User     *User      `json:"user"` // 消えたユーザーは nil
+	Head     PullBranch `json:"head"`
+	Base     PullBranch `json:"base"`
+	Created  time.Time  `json:"created_at"`
+	Updated  time.Time  `json:"updated_at"`
+	ClosedAt *time.Time `json:"closed_at"`
+	MergedAt *time.Time `json:"merged_at"`
+
+	// MergeCommitSHA は、マージされた PR だけにある（GitHub は、マージの前には試しのマージコミットを入れる）。
+	MergeCommitSHA *string `json:"merge_commit_sha"`
+}
+
+// User は GitHub のユーザー。
+type User struct {
+	Login string `json:"login"`
+}
+
+// PullBranch は PR の元か先のブランチ。
+type PullBranch struct {
+	Ref  string    `json:"ref"`
+	SHA  string    `json:"sha"`
+	User *User     `json:"user"`
+	Repo *PullRepo `json:"repo"` // 消えたフォークは nil
+}
+
+// PullRepo は PR の元か先のリポジトリ。
+type PullRepo struct {
+	ID       int64  `json:"id"`
+	FullName string `json:"full_name"`
+}
+
+// PullPage は PR の控えの 1 ページ。
+type PullPage struct {
+	Pulls []Pull `json:"pulls"`
+	Next  int64  `json:"next"` // 次に after に渡す番号。最後のページのあとも、覚えておいて次の差分に使う
+	More  bool   `json:"more"` // まだ続きがある
+}
+
+// Pulls は、番号 after より後に変わった PR の 1 ページ。after が 0 なら最初から。
+//
+// 中継役が控えを作り直したときは、前の番号を渡しても、すべてが改めて届く。
+// 控えがまだできていないときは StatusError の 503 になる。
+func (c *Client) Pulls(ctx context.Context, owner, name string, after int64) (PullPage, error) {
+	var out PullPage
+	err := c.get(ctx, repoPath(owner, name)+"/pulls?after="+strconv.FormatInt(after, 10), &out)
+	return out, err
+}
+
+// Pull は PR 1 件。
+func (c *Client) Pull(ctx context.Context, owner, name string, number int) (Pull, error) {
+	var out Pull
+	err := c.get(ctx, repoPath(owner, name)+"/pulls/"+strconv.Itoa(number), &out)
 	return out, err
 }

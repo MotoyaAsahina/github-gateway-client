@@ -18,6 +18,7 @@ import (
 // 知らせの種類。
 const (
 	TypeRefs  = "refs"  // ref が変わった。Repo と Changes
+	TypePulls = "pulls" // PR が変わった。Repo と Numbers。Pulls で差分を読む
 	TypeRepo  = "repo"  // リポジトリが変わった。Repo と Action
 	TypeReset = "reset" // 全部を合わせ直す。Reason
 )
@@ -37,6 +38,7 @@ type Event struct {
 
 	Repo          EventRepo `json:"repo"`
 	Changes       []Change  `json:"changes"`
+	Numbers       []int     `json:"numbers"`
 	Action        string    `json:"action"`
 	OldFullName   string    `json:"old_full_name"`
 	DefaultBranch string    `json:"default_branch"`

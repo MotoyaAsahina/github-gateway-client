@@ -10,6 +10,7 @@ err = c.Follow(ctx, &client.MemoryCursor{}, func(ctx context.Context, ev client.
 	switch ev.Type {
 	case client.TypeReset: // 全部を合わせ直す（最初につないだときも来る）
 	case client.TypeRefs:  // ev.Repo を git で取り直す
+	case client.TypePulls: // c.Pulls に、覚えておいた番号を渡して差分を読む
 	case client.TypeRepo:  // 足された・外された・名前が変わった
 	}
 	return nil // エラーを返すと、間をおいて同じ知らせがもう一度来る
@@ -20,3 +21,4 @@ err = c.Follow(ctx, &client.MemoryCursor{}, func(ctx context.Context, ev client.
 - 番号（カーソル）は、受け取る関数が成功してから覚える。`CursorStore` を作れば、DB などに残せる
 - git は動かさない。`GitURL` と `AuthHeader` を、自分の git の設定（`http.<URL>.extraHeader` と `http.sslCAInfo`）に渡す
 - 知らない種類の知らせは、無視してよい
+- PR は `Pulls(owner, name, after)` で読む。返ってきた `Next` を覚えておき、次に渡す。前に受け取った PR がもう一度来てもよいように作る
