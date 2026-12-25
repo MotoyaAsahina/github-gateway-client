@@ -1,0 +1,14 @@
+version: "2"
+linters:
+  enable: [bodyclose, errorlint, gosec, misspell, noctx, revive, unconvert, unparam]
+  settings:
+    gosec:
+      excludes: [G104, G115, G304, G204, G301, G302, G703, G704, G706] # パス・コマンドは設定か id から決めたもの
+    revive:
+      rules: [{name: exported}, {name: unused-parameter}, {name: var-naming}, {name: indent-error-flow}]
+  exclusions:
+    rules:
+      - path: _test\.go
+        linters: [noctx, gosec, errcheck, bodyclose, revive, unparam]
+formatters:
+  enable: [gofmt]
