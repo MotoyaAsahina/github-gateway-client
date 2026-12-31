@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"testing/synctest"
@@ -76,6 +77,26 @@ func TestFollowResumes(t *testing.T) {
 		}
 		if len(errs) != 1 {
 			t.Errorf("errs: %v", errs)
+		}
+	})
+}
+
+func TestFollowTraceParent(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		const tp = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
+		s := &script{steps: []func(http.ResponseWriter, *http.Request){
+			body("id: 3\nevent: refs\ndata: {\"repo\":{\"id\":1},\"traceparent\":\"" + tp + "\"}\n\n" +
+				"id: 4\nevent: refs\ndata: {\"repo\":{\"id\":1}}\n\n" +
+				"id: 5\nevent: refs\ndata: {\"repo\":{\"id\":1},\"traceparent\":\"broken\"}\n\n"),
+		}}
+		var got []string
+		errs := follow(t, s, 5*time.Second, func(e Event) error {
+			got = append(got, fmt.Sprintf("%d %q", e.ID, e.TraceParent))
+			return nil
+		})
+		// ない・壊れているときも、知らせはそのまま届く
+		if want := []string{`3 "` + tp + `"`, `4 ""`, `5 "broken"`}; !slices.Equal(got, want) || len(errs) != 0 {
+			t.Errorf("got %v errs %v", got, errs)
 		}
 	})
 }
