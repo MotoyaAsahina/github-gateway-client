@@ -43,6 +43,10 @@ type Event struct {
 	OldFullName   string    `json:"old_full_name"`
 	DefaultBranch string    `json:"default_branch"`
 	Reason        string    `json:"reason"`
+
+	// TraceParent は、この知らせのもとになった処理のトレース（W3C Trace Context の traceparent）。
+	// ないこともあり、形は確かめずに渡す。使わなければ無視してよい。
+	TraceParent string `json:"traceparent"`
 }
 
 // EventRepo は知らせのリポジトリ。

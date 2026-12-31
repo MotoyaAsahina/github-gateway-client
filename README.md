@@ -22,3 +22,4 @@ err = c.Follow(ctx, &client.MemoryCursor{}, func(ctx context.Context, ev client.
 - git は動かさない。`GitURL` と `AuthHeader` を、自分の git の設定（`http.<URL>.extraHeader` と `http.sslCAInfo`）に渡す
 - 知らない種類の知らせは、無視してよい
 - PR は `Pulls(owner, name, after)` で読む。返ってきた `Next` を覚えておき、次に渡す。前に受け取った PR がもう一度来てもよいように作る
+- `Event.TraceParent` は、知らせのもとになった処理のトレース（W3C Trace Context の `traceparent`）。トレースをつなぐときだけ使う。空のことも、壊れていることもあるので、使えなければ無視する。この部品は文字列を渡すだけで、OpenTelemetry には依存しない
